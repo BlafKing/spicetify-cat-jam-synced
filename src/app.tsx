@@ -90,24 +90,30 @@ async function syncTiming(startTime, progress) {
 }
 
 // Function to wait for a specific DOM element to appear before proceeding
-async function waitForElement(selector, maxAttempts = 50, interval = 100) {
+async function waitForElement(selectors: string[], maxAttempts = 50, interval = 100) {
     let attempts = 0;
     while (attempts < maxAttempts) {
-        const element = document.querySelector(selector); // Attempt to find the element
-        if (element) {
-            return element; // Return the element if found
+        for (const selector of selectors) {
+            const element = document.querySelector(selector);
+            if (element) return element;
         }
         await new Promise(resolve => setTimeout(resolve, interval)); // Wait for a specified interval before trying again
         attempts++;
     }
-    throw new Error(`Element ${selector} not found after ${maxAttempts} attempts.`); // Throw error if element not found within attempts
+    throw new Error(`Element ${selectors.join(', ')} not found after ${maxAttempts} attempts.`); // Throw error if element not found within attempts
 }
 
 // Function that creates the WebM video and sets initial BPM and play state
 async function createWebMVideo() {
     try {
-        const bottomPlayerClass = '.main-nowPlayingBar-right' // Selector for the bottom player
-        const leftLibraryClass = '.main-yourLibraryX-libraryItemContainer' // Selector for the left library
+        const bottomPlayerSelectors = [
+            '.main-nowPlayingBar-right',
+            '[data-testid="now-playing-bar"] > div > div:has([data-testid="volume-bar"])'
+        ];
+        const leftLibrarySelectors = [
+            '.main-yourLibraryX-libraryItemContainer',
+            '.YourLibraryX'
+        ];
         let leftLibraryVideoSize = Number(settings.getFieldValue("catjam-webm-position-left-size")); // Get the left library video size
         if (!leftLibraryVideoSize) {
             leftLibraryVideoSize = 100; // Default size of the video on the left library
@@ -116,7 +122,7 @@ async function createWebMVideo() {
         let leftLibraryStyle = `width: ${leftLibraryVideoSize}%; max-width: 300px; height: auto; max-height: 100%; position: absolute; bottom: 0; pointer-events: none; z-index: 1;` // Style for the left library video
         let selectedPosition = settings.getFieldValue("catjam-webm-position"); // Get the selected position for the video
 
-        let targetElementSelector = selectedPosition === 'Bottom (Player)' ? bottomPlayerClass : leftLibraryClass;
+        let targetElementSelector = selectedPosition === 'Bottom (Player)' ? bottomPlayerSelectors : leftLibrarySelectors;
         let elementStyles = selectedPosition === 'Bottom (Player)' ? bottomPlayerStyle : leftLibraryStyle;
         const targetElement = await waitForElement(targetElementSelector); // Wait until the target element is available
 
